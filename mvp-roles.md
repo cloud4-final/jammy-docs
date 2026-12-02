@@ -22,7 +22,8 @@
 - rule: M5(거점 장애 시 로컬 버퍼 및 API Gateway `/ingest` → SQS+DLQ 보관, 거점의 속도 제한 pull 재처리), M6(비공개 S3 + CloudFront OAC + 서명 링크를 통한 다운로드 분리), M7(온프레미스 용량 부족 시 readiness 확인 후 AWS EC2+k3s 부분 전환 및 복귀)을 준수해야 한다(MUST).
 - owner: Hongsh6414, YangJunMan, daji0713, jiwon28
 - scope: jammy-5th(`infra/aws/*`, `k8s/*`), jammy-application
-- status: active
+- status: superseded
+- by: M-MVP-007
 - source: Confluence 3538951, 10813445
 
 ### M-MVP-003 · CI/CD·관측·비용 통제 MVP (M8~M9)
@@ -44,7 +45,8 @@
 - rule: 다음 항목은 MVP에서 제외하며 팀 합의(jammy-docs PR) 없이 코드에 도입하면 안 된다(MUST NOT): (1) OpenStack, (2) 3거점 단일 통합 Kubernetes 클러스터, (3) DB 무인 자동 승격(auto-failover), (4) AI/LLM의 운영 자원·Pod 수·라우팅·DB 설정 자동 변경, (5) 참조 수집/조회 API 외의 불필요한 프런트엔드 UI나 도메인 기능 확장, (6) 전 거점 Full ELK/OpenSearch나 다중 GPU 분산 학습.
 - owner: daji0713, Hongsh6414, HYE0NWEST, jiwon28, YangJunMan
 - scope: 모든 repo
-- status: active
+- status: superseded
+- by: M-MVP-008
 - source: Confluence 3538951, 5374003, 13565982
 
 ## 파트별 담당 역할과 변경 경계
@@ -53,7 +55,8 @@
 - rule: AWS VPC·서브넷·보안 그룹, Route 53, HAProxy 입구 EC2 2대, S3(파일·백업)·CloudFront·서명 링크, API Gateway·SQS 대체 수집, burst EC2+k3s 인프라, 관리 인스턴스, AWS 예산·태그는 `Hongsh6414`(서브: `HYE0NWEST`)가 담당한다. 다른 파트가 `jammy-5th/infra/aws/*`나 AWS 리소스 구성을 바꿀 때는 담당자 검토를 받아야 한다(MUST).
 - owner: Hongsh6414
 - scope: jammy-5th(`infra/aws/*`)
-- status: active
+- status: superseded
+- by: M-ROLE-008
 - source: Confluence 5374003, 10813445
 
 ### M-ROLE-002 · 네트워크·Tailscale 메시·방화벽 (손지원)
@@ -111,3 +114,24 @@
 - status: active
 - source: Confluence 5374003, 13565982, 4685838
 
+
+### M-MVP-007 · AWS 대체 수집 MVP (M5, M6·M7 제외)
+- rule: M5(거점 장애 시 로컬 버퍼 및 API Gateway `/ingest` → SQS+DLQ 보관, 거점의 속도 제한 pull 재처리)를 준수해야 한다(MUST). M6(CloudFront 다운로드 분리)·M7(burst 부분 전환)은 D-20261202-01에 따라 MVP에서 제외한다.
+- owner: Hongsh6414, YangJunMan, daji0713, jiwon28
+- scope: jammy-5th(`infra/aws/*`, `k8s/*`), jammy-application
+- status: active
+- source: Confluence 3538951, 10813445, 45613081
+
+### M-MVP-008 · MVP 명시적 제외 사항 (CloudFront·burst 추가)
+- rule: 다음 항목은 MVP에서 제외하며 팀 합의(jammy-docs PR) 없이 코드에 도입하면 안 된다(MUST NOT): (1) OpenStack, (2) 3거점 단일 통합 Kubernetes 클러스터, (3) DB 무인 자동 승격(auto-failover), (4) AI/LLM의 운영 자원·Pod 수·라우팅·DB 설정 자동 변경, (5) 참조 수집/조회 API 외의 불필요한 프런트엔드 UI나 도메인 기능 확장, (6) 전 거점 Full ELK/OpenSearch나 다중 GPU 분산 학습, (7) CloudFront OAC·서명 링크 다운로드 분리(M6), (8) AWS burst EC2+k3s 부분 전환(M7).
+- owner: daji0713, Hongsh6414, HYE0NWEST, jiwon28, YangJunMan
+- scope: 모든 repo
+- status: active
+- source: Confluence 3538951, 5374003, 13565982, 45613081
+
+### M-ROLE-008 · AWS 입구·lease·명령 보관·관리 인스턴스·비용 (홍석현)
+- rule: AWS VPC·서브넷·보안 그룹, Route 53, HAProxy 입구 EC2 2대, S3(파일·백업), DynamoDB lease, SQS(명령 보관·대체 수집)·API Gateway `/ingest`(M5), 관리 인스턴스(축소안: 거점 밖 감시·알림, D-20261202-01), AWS 예산·태그는 `Hongsh6414`(서브: `HYE0NWEST`)가 담당한다. 다른 파트가 `jammy-5th/infra/aws/*`나 AWS 리소스 구성을 바꿀 때는 담당자 검토를 받아야 한다(MUST).
+- owner: Hongsh6414
+- scope: jammy-5th(`infra/aws/*`)
+- status: active
+- source: Confluence 5374003, 10813445, 45613081

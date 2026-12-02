@@ -10,6 +10,14 @@
 - `status: active`만 적용한다. `status: superseded`는 적용하지 않고 `by`가 가리키는 결정을 따른다.
 - 같은 날짜 안에서는 번호가 클수록 나중 결정이다.
 
+### D-20261202-01 · CloudFront·burst MVP 제외, 관리 인스턴스는 축소안
+- decision: M6(CloudFront OAC·서명 링크 다운로드 분리)과 M7(burst EC2+k3s 부분 전환)을 MVP에서 제외한다. 관리 인스턴스는 ASG 1대 + WireGuard 피어 + 거점 밖 감시 스크립트(거점 B·관측 노트북·허브) + 기존 SNS 알림 재사용으로 만들고, Argo CD는 넣지 않는다. 기능은 필요할 때 이슈를 먼저 만들고 확장한다.
+- implies: CloudFront·서명 Lambda·burst 인스턴스·`tag:burst`·burst 대역을 코드에 추가하면 안 된다(M-MVP-008). 거점 전체 중단 시험에서 AWS가 보여 줄 것은 lease 만료 경보와 SQS 명령 보관이다. Argo CD 위치는 이 결정과 따로 정한다.
+- why: VPP 구조에서 두 기능이 꼭 필요하다는 근거가 없고, 남은 일정을 lease·명령 라우터 시험에 쓰기 위해서
+- scope: AWS, 배포·관측, 네트워크
+- status: active
+- source: Confluence 45613081, 팀 동의 2026-12-02
+
 ### D-20261118-01 · 입구 HAProxy 설정은 SSM 파라미터로 반영
 - decision: HAProxy 설정 원본은 jammy-5th `infra/aws/files/haproxy.cfg`이고, Terraform이 SSM 파라미터 `/jammy/edge/haproxy-cfg`로 올린다. 입구의 `haproxy-apply`(수신 → 빈 설정 검사 → `haproxy -c` → reload)가 부팅 때와 Run Command 실행 때 같은 방식으로 적용한다.
 - implies: HAProxy 설정만 바꿀 때는 입구를 교체하지 않는다. 순서는 코드 수정 → plan → apply → Run Command(사람이 실행)이고, 서버에 들어가 설정 파일을 손으로 고치면 안 된다. `haproxy-apply` 자체는 user_data 안에 있어 고치면 교체된다(D-20261103-03). `haproxy -c`는 문법만 검사하므로 잘못된 주소·포트는 헬스체크 DOWN으로 확인한다. D-20261103-03을 보강하며 대체하지 않는다.

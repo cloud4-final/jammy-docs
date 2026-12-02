@@ -26,7 +26,7 @@
 - scope: jammy-5th 네트워크 설정, 대용량 전송 설정 | violation: 터널 경로에 MTU 1500 강제 | status: active | source: Confluence 13467672
 ### C-NET-006 · burst 대역
 - rule: burst 대역(10.72.x.x 예정)과 규칙을 정해야 한다.
-- status: open | owner: jiwon28, Hongsh6414 (5주차)
+- status: superseded | by: D-20261202-01 | owner: jiwon28, Hongsh6414 (5주차)
 
 ## 주소 규칙
 ### C-ADDR-001 · 역할별 끝자리

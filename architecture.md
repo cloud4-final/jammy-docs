@@ -46,7 +46,8 @@
 - rule: 대용량 파일 다운로드는 비공개 S3(원본, 버전 관리) + CloudFront(OAC) + 서명 링크(API Gateway `/download-link` → Lambda 또는 승인된 발급 경로)로 제공하며, 거점 호스트나 Tailscale 메시를 거치면 안 된다(MUST NOT).
 - scope: jammy-5th(`infra/aws/*`), jammy-application
 - violation: 거점 `app` VM이나 입구 HAProxy가 대용량 파일을 직접 프록시·서빙
-- status: active
+- status: superseded
+- by: D-20261202-01
 - source: Confluence 4194323, 10813445
 
 ### A-FLOW-003 · 대체 수집과 속도 제한 재처리
@@ -60,7 +61,8 @@
 - rule: AWS burst(EC2 + 독립 k3s, `tag:burst`)는 평소 0대이며, 온프레미스 용량 부족 조건에서 EC2 기동 → 데이터·readiness 확인이 끝난 뒤에만 트래픽을 일부 유입한다(MUST). 인스턴스 기동만으로 트래픽을 보내면 안 된다(MUST NOT).
 - scope: jammy-5th(`infra/aws/*`, `k8s/*`), jammy-application
 - violation: readiness 및 DB/데이터 연결 확인 전에 HAProxy 가중치로 burst에 요청 전달
-- status: active
+- status: superseded
+- by: D-20261202-01
 - source: Confluence 4194323, 10813445, 13565982
 
 ## 데이터·복제·백업 아키텍처

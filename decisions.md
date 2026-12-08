@@ -10,6 +10,14 @@
 - `status: active`만 적용한다. `status: superseded`는 적용하지 않고 `by`가 가리키는 결정을 따른다.
 - 같은 날짜 안에서는 번호가 클수록 나중 결정이다.
 
+### D-20261208-01 · Tailscale 모니터링 주소와 공개 저장소 표기
+- decision: Tailscale을 경유하는 모니터링 scrape는 대상의 Tailscale IP로 수행한다. 공개 저장소 `jammy-observability`와 `jammy-k8s`에 내부 IP 기재를 허용한다.
+- implies: 주소 선택과 표기는 C-ADDR-004, 관측 경로는 A-OPS-005를 따른다.
+- why: 관측 설정의 scrape 주소와 운영 중인 `instance` label을 일치시키기 위해서(jammy-observability README의 수집 대상 주소)
+- scope: jammy-observability, jammy-k8s
+- status: active
+- source: 사용자 결정 2026-12-08, jammy-observability README
+
 ### D-20261202-01 · CloudFront·burst MVP 제외, 관리 인스턴스는 축소안
 - decision: M6(CloudFront OAC·서명 링크 다운로드 분리)과 M7(burst EC2+k3s 부분 전환)을 MVP에서 제외한다. 관리 인스턴스는 ASG 1대 + WireGuard 피어 + 거점 밖 감시 스크립트(거점 B·관측 노트북·허브) + 기존 SNS 알림 재사용으로 만들고, Argo CD는 넣지 않는다. 기능은 필요할 때 이슈를 먼저 만들고 확장한다.
 - implies: CloudFront·서명 Lambda·burst 인스턴스·`tag:burst`·burst 대역을 코드에 추가하면 안 된다(M-MVP-008). 거점 전체 중단 시험에서 AWS가 보여 줄 것은 lease 만료 경보와 SQS 명령 보관이다. Argo CD 위치는 이 결정과 따로 정한다.

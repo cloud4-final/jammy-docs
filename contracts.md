@@ -6,7 +6,6 @@
 ## 리뷰어 사용법
 - 규칙 1개가 블록 1개다. 위반을 찾으면 규칙 ID를 인용한다(`C-API-002 위반: region에 jammy-a 사용`).
 - `status: active`만 위반으로 판단한다. `status: open`은 "결정 필요(`<owner>`)"로 표시하고, `status: superseded`는 legacy로 지적하고 `by`의 ID를 안내한다.
-- IP의 `x`는 public repo라서 가린 자리다. 앞 두 자리나 역할 끝자리(`.110`, `.121`, `.130`)가 다르면 위반이다. 표준 값(`100.64.0.0/10`, `1.1.1.1`)은 가리지 않는다.
 
 ## 네트워크 대역
 ### C-NET-001 · 거점 VM 대역
@@ -31,13 +30,16 @@
 ## 주소 규칙
 ### C-ADDR-001 · 역할별 끝자리
 - rule: 역할마다 끝자리가 고정이다(MUST). cp `.110`, app `.121`(A만 `.122` 추가), data `.130`. 세 거점이 같은 끝자리를 쓴다.
-- scope: 거점 VM 주소를 쓰는 모든 설정(HAProxy 목적지, K8s, 관측 target, 방화벽) | violation: HAProxy 목적지를 10.20.x.122로 추가 (B에는 `.122`가 없음) | status: active | source: Confluence 13467672, 16973840
+- scope: 거점 VM의 내부 서브넷 주소를 쓰는 설정(HAProxy 목적지, K8s, 관측 target, 방화벽) | violation: HAProxy 목적지를 10.20.x.122로 추가 (B에는 `.122`가 없음) | status: active | source: Confluence 13467672, 16973840
 ### C-ADDR-002 · 이름 기반 접속
 - rule: 사람과 script의 접속은 IP 대신 이름(`jammy-a` 등)이나 Tailscale 이름을 써야 한다(SHOULD). 교실 LAN(192.168.x.x) 주소를 고정값으로 쓰면 안 된다(MUST NOT). DHCP라 바뀐다.
-- scope: 모든 repo의 script, 배포 설정 | violation: deploy script에 192.168.x.x 주소를 고정 | status: active | source: Confluence 13467672
+- scope: 모든 repo의 script, 배포 설정 | violation: deploy script에 192.168.x.x 주소를 고정 | status: superseded | by: C-ADDR-004 | source: Confluence 13467672
 ### C-ADDR-003 · VM DNS와 NAT
 - rule: VM DNS는 1.1.1.1이다. VM 주소는 다른 거점·AWS로 갈 때 NAT 없이 그대로 보인다. 출발지 IP 기반 규칙은 VM 주소로 써야 한다(MUST).
 - scope: 방화벽, DB 접근 규칙(`pg_hba`), 관측 설정 | violation: DB 허용 규칙에 거점 호스트 주소만 등록 | status: active | source: Confluence 13467672
+### C-ADDR-004 · 관측 대상 주소와 내부 IP 표기
+- rule: Tailscale을 경유하는 모니터링 scrape에는 대상의 Tailscale IP를 써야 한다(MUST). 공개 저장소 `jammy-observability`·`jammy-k8s`에는 Tailscale IP와 내부 사설 IP를 그대로 기재할 수 있다. 일반 운영 접속은 이름을 우선하고(SHOULD), DHCP로 바뀌는 교실 LAN 주소를 고정값으로 쓰면 안 된다(MUST NOT).
+- scope: `jammy-observability`·`jammy-k8s`, 모든 repo의 운영 접속 스크립트 | violation: tailnet scrape target에 MagicDNS 이름을 지정하거나 배포 스크립트에 DHCP 주소를 고정 | status: active | source: D-20261208-01, Confluence 13467672
 
 ## 통신 경로
 ### C-PATH-001 · 서비스 진입

@@ -2,7 +2,7 @@
 
 - Confluence 페이지의 수정 시각(version.when)이 마지막 동기화(또는 git commit 시각)보다 최신이고,
   봇 자동 동기화 커밋이 아닌 경우에만 대상 페이지로 선정한다.
-- Confluence 내부의 실제 사설 IP(예: 10.11.0.130)는 Public 저장소 규칙에 맞춰 10.11.x.130으로 자동 마스킹한다.
+- Confluence 내부의 실제 사설 IP(예: 10.11.0.130)는 jammy-docs 문서 표기 규칙에 맞춰 10.11.x.130으로 자동 마스킹한다.
 - 패치 적용 후 check_docs.check_file 검증을 통과한 파일만 유지하고, 위반 시 즉시 원복(guard)한다.
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ DOC_PATCH_RE = re.compile(
 
 
 def mask_private_ips(text: str) -> str:
-    """Public 저장소 노출 방지를 위해 허용된 표준 IP 외 모든 IPv4의 3번째 옥텟을 x로 마스킹한다."""
+    """jammy-docs 문서 표기에 맞게 표준 IP 외 IPv4의 3번째 옥텟을 x로 마스킹한다."""
     def _replace(match: re.Match[str]) -> str:
         full = match.group(0)
         if full in ALLOWED_IPS:
@@ -107,7 +107,7 @@ def build_reverse_prompt(
 아래 Confluence 본문과 현재 `jammy-docs`의 4개 기준 문서를 비교하여, **팀 공통 규칙(포트, 대역, 태그, 버전, 아키텍처 경계, MVP 범위, 담당 역할)이 변경되었거나 새로 확정된 경우에만** 최소한의 패치를 출력하라.
 
 ## 엄격한 규칙
-1. **사설 IP 마스킹 필수**: `jammy-docs`는 Public 저장소이므로 모든 IP는 앞 두 자리만 남기고 `10.10.x.x` 또는 역할 끝자리 `10.11.x.130` 형식으로만 써야 한다(절대 3번째 옥텟에 숫자를 쓰지 마라).
+1. **jammy-docs 문서의 IP 표기**: 표준 값 외 IP는 `10.10.x.x` 또는 역할 끝자리를 남긴 `10.11.x.130` 형식으로 쓴다. 공개 obs·k8s 저장소의 실제 내부 IP 허용 범위와 Tailscale scrape 규칙은 C-ADDR-004를 따른다.
 2. **이력 보존(`superseded`)**: 기존 `status: active` 블록의 규칙이 바뀌었으면 삭제하지 말고 `status: superseded | by: <새 ID>`로 바꾼 뒤 새 블록을 추가하라.
 3. **160줄 제한 및 블록 형식 준수**: 각 파일은 160줄 이하여야 하며 기존 블록 필드 형식을 정확히 유지해야 한다.
 4. **불필요한 변경 금지**: 단순 문장 표현 차이나 파트 내부 세부 일지여서 공통 기준(`contracts.md`, `decisions.md`, `architecture.md`, `mvp-roles.md`)을 바꿀 필요가 없으면 `<patch>`를 하나도 출력하지 마라.

@@ -101,8 +101,16 @@
 - rule: 각 거점 호스트와 VM의 지표·로그·trace는 거점 수집기(Alloy·Exporter)에서 수집하여 Tailscale 메시를 통해 관측 허브(`jammy-obs`, `tag:obs`)의 Prometheus·Loki·Tempo·Grafana로 모은다(MUST). 거점 단절 시에도 장애 원인을 구분할 수 있도록 외부 vantage 점검(관리 인스턴스 ↔ `jammy-obs`·거점 heartbeat)을 유지한다(MUST).
 - scope: jammy-observability(`hub/*`, `site/*`, `alerts/*`), jammy-application, jammy-5th
 - violation: 관측 허브 주소를 IP로 하드코딩하거나 동일한 로그/지표를 여러 수집기로 중복 수집
-- status: active
+- status: superseded
+- by: A-OPS-005
 - source: Confluence 4194323, 8060964, jammy-observability README
+
+### A-OPS-005 · Tailscale 관측 경로와 중앙 관측 허브
+- rule: 거점 지표·로그·trace는 Tailscale 메시를 통해 관측 허브(`jammy-obs`, `tag:obs`)로 모은다(MUST). 메시를 경유하는 scrape의 대상 주소는 C-ADDR-004를 따르고, 거점 내부 수집과 외부 vantage 점검(관리 인스턴스 ↔ `jammy-obs`·거점 heartbeat)을 유지한다(MUST).
+- scope: jammy-observability(`hub/*`, `site/*`, `alerts/*`), jammy-k8s(`deploy/monitoring/*`), jammy-application, jammy-5th
+- violation: Tailscale을 경유하는 scrape에 대상의 Tailscale IP 대신 이름을 쓰거나 동일한 로그·지표를 중복 수집
+- status: active
+- source: D-20261208-01, Confluence 4194323, 8060964, jammy-observability README
 
 ### A-OPS-003 · 운영 데이터 파이프라인과 AI 보조 원칙
 - rule: 운영 로그·지표 분석과 지연 예측·Pod 수 추천 모델은 업무 이벤트 처리(collector DB 트랜잭션)와 분리된 오프라인/별도 경로에서 실행한다(MUST). AI 추천 결과나 LLM 출력이 K8s HPA, Pod 수, 라우팅, DB 설정을 자동으로 변경하면 안 된다(MUST NOT).

@@ -10,4 +10,4 @@
 ## 확인
 - [ ] 규칙·결정은 README의 블록 형식(ID, 필수 필드)을 지켰다
 - [ ] 바뀐 규칙·결정은 지우지 않고 `status: superseded`와 `by:`를 붙였다
-- [ ] IP는 앞 두 자리만 썼다
+- [ ] `jammy-docs` 문서의 IP 표기는 README를 따랐다

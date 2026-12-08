@@ -107,7 +107,7 @@
 
 ### A-OPS-005 · Tailscale 관측 경로와 중앙 관측 허브
 - rule: 거점 지표·로그·trace는 Tailscale 메시를 통해 관측 허브(`jammy-obs`, `tag:obs`)로 모은다(MUST). 메시를 경유하는 scrape의 대상 주소는 C-ADDR-004를 따르고, 거점 내부 수집과 외부 vantage 점검(관리 인스턴스 ↔ `jammy-obs`·거점 heartbeat)을 유지한다(MUST).
-- scope: jammy-observability(`hub/*`, `alerts/*`), jammy-k8s(`deploy/monitoring/*`), jammy-application
+- scope: jammy-observability(`hub/*`, `site/*`, `alerts/*`), jammy-k8s(`deploy/monitoring/*`), jammy-application, jammy-5th
 - violation: Tailscale을 경유하는 scrape에 대상의 Tailscale IP 대신 이름을 쓰거나 동일한 로그·지표를 중복 수집
 - status: active
 - source: D-20261208-01, Confluence 4194323, 8060964, jammy-observability README

@@ -16,7 +16,7 @@
 - why: 관측 설정의 scrape 주소와 운영 중인 `instance` label을 일치시키기 위해서(jammy-observability README의 수집 대상 주소)
 - scope: jammy-observability, jammy-k8s
 - status: active
-- source: 사용자 결정 2026-12-08, jammy-observability README
+- source: 사용자 결정 2026-12-08, jammy-observability README, Confluence 4194323, 8060964
 
 ### D-20261202-01 · CloudFront·burst MVP 제외, 관리 인스턴스는 축소안
 - decision: M6(CloudFront OAC·서명 링크 다운로드 분리)과 M7(burst EC2+k3s 부분 전환)을 MVP에서 제외한다. 관리 인스턴스는 ASG 1대 + WireGuard 피어 + 거점 밖 감시 스크립트(거점 B·관측 노트북·허브) + 기존 SNS 알림 재사용으로 만들고, Argo CD는 넣지 않는다. 기능은 필요할 때 이슈를 먼저 만들고 확장한다.

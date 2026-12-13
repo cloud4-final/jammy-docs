@@ -2,7 +2,7 @@ version: 1
 checks:
   - id: CI-001
     title: Migration 인덱스의 CONCURRENTLY
-    state: candidate
+    state: warn
     repos: [jammy-application]
     paths: ["contracts/db/migrations/**"]
     run: ci/checks/CI-001.sh

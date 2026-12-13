@@ -1,0 +1,50 @@
+version: 1
+checks:
+  - id: CI-001
+    title: Migration 인덱스의 CONCURRENTLY
+    state: candidate
+    repos: [jammy-application]
+    paths: ["contracts/db/migrations/**"]
+    run: ci/checks/CI-001.sh
+    origin:
+      type: review
+      ref: https://github.com/cloud4-final/jammy-application/blob/main/contracts/db/migrations/0008_instruction_idempotency_key.up.sql
+      summary: 인덱스 생성 중 쓰기 차단 위험
+    fix: CREATE INDEX CONCURRENTLY로 변경합니다.
+    since: 2026-12-13
+  - id: CI-002
+    title: Go HTTP 서버의 헤더 읽기 타임아웃
+    state: candidate
+    repos: [jammy-application]
+    paths: ["apps/**/*.go","libs/**/*.go"]
+    run: ci/checks/CI-002.sh
+    origin:
+      type: review
+      ref: https://github.com/cloud4-final/jammy-application/blob/main/docs/backend/FUNDAMENTALS.md
+      summary: 헤더 읽기 시간 제한 누락
+    fix: http.Server에 ReadHeaderTimeout을 설정합니다.
+    since: 2026-12-13
+  - id: CI-003
+    title: Monitoring Deployment의 PDB
+    state: candidate
+    repos: [jammy-k8s]
+    paths: ["deploy/monitoring/**"]
+    run: ci/checks/CI-003.sh
+    origin:
+      type: review
+      ref: https://github.com/cloud4-final/jammy-k8s/tree/main/deploy/monitoring/templates
+      summary: 여러 replica를 가진 exporter의 PDB 누락
+    fix: Pod label과 namespace가 일치하는 PDB를 추가합니다.
+    since: 2026-12-13
+  - id: CI-004
+    title: Monitoring chart 버전 증가
+    state: candidate
+    repos: [jammy-k8s]
+    paths: ["deploy/monitoring/templates/**"]
+    run: ci/checks/CI-004.sh
+    origin:
+      type: review
+      ref: https://github.com/cloud4-final/jammy-k8s/blob/main/deploy/monitoring/Chart.yaml
+      summary: ChartVersion 전략에서 template 변경 누락
+    fix: Chart.yaml의 version을 기준 버전보다 높입니다.
+    since: 2026-12-13

@@ -1,0 +1,60 @@
+name: Ladder checks
+
+on:
+  workflow_call:
+    inputs:
+      repo:
+        type: string
+        required: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cloud4-final/jammy-docs
+          ref: main
+          path: .jammy-docs
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4
+        with:
+          version: v3.19.0
+      - run: python -m pip install pyyaml==6.0.3
+      - name: Run checks on changed files
+        env:
+          REPO: ${{ inputs.repo }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.event.after }}
+        run: |
+          base="$PUSH_BASE"
+          : > "$RUNNER_TEMP/changed.txt"
+          if [[ -n "$PR_BASE" ]]; then
+            git diff --name-only --diff-filter=ACMR "$PR_BASE...HEAD" > "$RUNNER_TEMP/changed.txt"
+            base="$(git merge-base "$PR_BASE" HEAD)"
+          elif [[ -n "$PUSH_BASE" && ! "$PUSH_BASE" =~ ^0+$ ]]; then
+            git diff --name-only --diff-filter=ACMR "$PUSH_BASE..$PUSH_HEAD" > "$RUNNER_TEMP/changed.txt"
+          fi
+          python .jammy-docs/ci/tools/run_checks.py --catalog .jammy-docs/ci/catalog.yaml \
+            --repo "$REPO" --changed "$RUNNER_TEMP/changed.txt" --base "$base"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ladder-results
+          path: ladder-results.json

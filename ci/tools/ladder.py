@@ -15,10 +15,10 @@ from urllib.parse import quote
 import yaml
 
 if __package__:
-    from .catalog import Check, load_catalog
+    from .catalog import Check, Lane, load_catalog, load_lanes, path_matches
     from .rules_md import render
 else:
-    from catalog import Check, load_catalog
+    from catalog import Check, Lane, load_catalog, load_lanes, path_matches
     from rules_md import render
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,6 +26,7 @@ DOCS_REPO = "cloud4-final/jammy-docs"
 FP_LABEL = "ci:false-positive"
 FP_COMMENT = re.compile(r"^ci:false-positive (CI-[0-9]{3}) (.+)$")
 ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
+MONITORING_CONTEXTS = ("flux/monitoring/site-a", "flux/monitoring/site-b")
 
 
 @dataclass
@@ -35,6 +36,13 @@ class Evidence:
     catches: list[str] = field(default_factory=list)
     false_positives: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+
+
+@dataclass
+class LaneEvidence:
+    deploys: int = 0
+    consecutive_success: int = 0
+    failures: list[str] = field(default_factory=list)
 
 
 class ApiError(RuntimeError):
@@ -137,6 +145,67 @@ def decide(check: Check, ev: Evidence) -> str | None:
             and not any("API error" in note for note in ev.notes)):
         return "block"
     return None
+
+
+def collect_lane(lane: Lane, gh=gh_api) -> LaneEvidence:
+    ev = LaneEvidence()
+    endpoint = f"repos/cloud4-final/{lane.repo}"
+    # GitHub returns merged_at in UTC.
+    prs = {
+        pr["number"]: pr for pr in rows(gh(f"{endpoint}/pulls?state=closed&per_page=100"))
+        if pr.get("merged_at") and pr["merged_at"][:10] >= lane.since
+    }
+    for pr in sorted(prs.values(), key=lambda pr: (pr["merged_at"], pr["number"])):
+        number = pr["number"]
+        files = gh(f"{endpoint}/pulls/{number}/files?per_page=100")
+        if not any(path_matches(path, pattern)
+                   for item in rows(files)
+                   for path in (item["filename"], item.get("previous_filename", item["filename"]))
+                   for pattern in lane.paths):
+            continue
+        sha = pr["merge_commit_sha"]
+        statuses = gh(f"{endpoint}/commits/{sha}/statuses?per_page=100")
+        latest = {}
+        for status in rows(statuses):
+            # The statuses endpoint lists the most recent status first.
+            latest.setdefault(status["context"], status["state"])
+        site_states = [latest.get(context) for context in MONITORING_CONTEXTS]
+        if any(state in ("failure", "error") for state in site_states):
+            ev.failures.append(f"{lane.repo}#{number}")
+            ev.consecutive_success = 0
+        elif all(state == "success" for state in site_states):
+            ev.deploys += 1
+            ev.consecutive_success += 1
+    return ev
+
+
+def decide_lane(lane: Lane, ev: LaneEvidence) -> str | None:
+    if lane.state == "manual" and ev.consecutive_success >= 5:
+        return "auto"
+    if lane.state == "auto" and ev.failures:
+        return "manual"
+    return None
+
+
+def report_lanes(lanes, gh=gh_api):
+    if not lanes:
+        return
+    print("\n## 배포 lane\n")
+    for lane in lanes:
+        try:
+            ev = collect_lane(lane, gh)
+        except ApiError:
+            print(f"{lane.id}: {lane.state}, GitHub API 조회 오류")
+            continue
+        statuses = "none yet (token pending)"
+        if ev.deploys or ev.failures:
+            statuses = f"{ev.deploys} success, {len(ev.failures)} failure"
+        print(f"{lane.id}: {lane.state}, {ev.consecutive_success}/5 consecutive, statuses: {statuses}")
+        if ev.failures:
+            print(f"- 실패 PR: {', '.join(ev.failures)}")
+        new_state = decide_lane(lane, ev)
+        if new_state:
+            print(f"- 전환 조건 충족: {lane.state} → {new_state}")
 
 
 def replay_counts(root=ROOT):
@@ -252,12 +321,18 @@ def main():
             catalog = Path(directory) / "catalog.yaml"
             catalog.write_text(command("git", "show", "origin/main:ci/catalog.yaml"))
             checks = load_catalog(catalog)
+            lanes = load_lanes(catalog)
     else:
-        checks = load_catalog(ROOT / "ci/catalog.yaml")
+        catalog = ROOT / "ci/catalog.yaml"
+        checks = load_catalog(catalog)
+        lanes = load_lanes(catalog)
     counts = replay_counts()
     entries = [(check, collect(check), replay_display(counts[check.id])) for check in checks]
     report(entries)
+    report_lanes(lanes)
     if args.open_prs:
+        if lanes:
+            print("배포 lane 전환 PR 생성은 Flux GitHub token 도입 이후로 보류합니다.")
         for check, ev, replay in entries:
             new_state = decide(check, ev)
             if new_state:

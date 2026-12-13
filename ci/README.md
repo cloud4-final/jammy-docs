@@ -22,6 +22,14 @@
 - 조건을 충족한 승격·강등 PR 생성은 로컬에서 `python ci/tools/ladder.py --open-prs`로 실행합니다.
 - 수동 전환 또는 롤백은 `ci/catalog.yaml`의 `state`와 `since`를 수정하고 `python ci/tools/rules_md.py`로 문서를 재생성합니다. 두 파일을 같은 커밋에 넣어 PR을 엽니다.
 
+## 배포 lane (`lanes:`)
+
+배포 lane은 저장소와 경로별로 merge commit의 배포 결과를 집계합니다. `DEPLOY-monitoring`은 `jammy-k8s`의 `deploy/monitoring/**`를 변경하고 `since` 날짜의 00:00 UTC부터 merge된 PR을 merge 순서로 확인합니다.
+
+- Site A와 Site B가 모두 `success`이면 성공 1건을 집계합니다. 어느 한 사이트라도 `failure` 또는 `error`이면 실패로 기록하고 연속 성공을 0으로 초기화합니다. 그 외 미보고·대기 상태는 건너뜁니다.
+- 연속 5회 성공하면 `manual`에서 `auto`로 전환할 수 있습니다. `auto` 상태에서 `since` 이후 실패가 1건이라도 발생하면 `manual`로 전환합니다.
+- Flux가 commit status를 기록하려면 GitHub token이 필요합니다. 현재 전환 조건은 보고서에 표시되며, 전환 PR 자동 생성과 GitHub Actions automerge workflow는 다음 단계에서 도입합니다.
+
 ## 검사 추가
 
 검사는 호출 저장소 루트에서 실행합니다. 변경 파일 목록은 `CHANGED_FILES`, 비교 기준은 `BASE_SHA`, 검사 ID는 `CHECK_ID`, 공용 코드 경로는 `JAMMY_DOCS`로 받습니다. 종료 코드 0은 통과, 1은 위반, 2는 도구 오류를 뜻합니다. 위반에는 `FAIL <id>`, `Fix`, `Why`를 출력합니다.

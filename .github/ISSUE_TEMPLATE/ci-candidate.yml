@@ -1,0 +1,33 @@
+name: CI 후보 검사
+description: 반복되는 문제를 자동으로 확인하는 검사를 제안합니다.
+title: '[CI 후보] '
+labels: ['ci:candidate']
+body:
+  - type: input
+    id: source
+    attributes:
+      label: 출처 사건 링크
+      description: 실제로 문제가 발생한 PR, 이슈 또는 커밋 링크를 입력합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: recurrence
+    attributes:
+      label: 반복 여부
+      description: 문제가 다시 발생한 사례나 재발 조건을 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: automation
+    attributes:
+      label: 기계 판정 가능 여부
+      description: 도구가 사용할 입력과 통과·실패 기준을 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 제안 검사
+      description: 대상 저장소와 경로, 위반 시 수정 방법을 적습니다.
+    validations:
+      required: true

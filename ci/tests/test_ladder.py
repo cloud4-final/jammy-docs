@@ -41,10 +41,17 @@ def test_render_pr_contains_origin_evidence_rollback(check):
     assert all(piece in body for piece in ("https://example.com", "| runs |", "state: warn"))
 
 
-def test_transition_regenerates_rules(tmp_path):
+@pytest.fixture
+def transition_catalog(tmp_path):
     (tmp_path / "ci").mkdir()
     catalog = tmp_path / "ci/catalog.yaml"
-    catalog.write_text(Path("ci/catalog.yaml").read_text())
+    fixture = Path(__file__).with_name("fixtures") / "ladder_catalog.yaml"
+    catalog.write_text(fixture.read_text())
+    return catalog
+
+
+def test_transition_regenerates_rules(tmp_path, transition_catalog):
+    catalog = transition_catalog
     check = load_catalog(catalog)[0]
     transition(tmp_path, check, "warn", "2026-12-14")
     updated = load_catalog(catalog)
@@ -62,24 +69,20 @@ def _changed_lines(before: str, after: str) -> tuple[list[str], list[str]]:
     return removed, added
 
 
-def test_transition_changes_only_state_and_since_lines(tmp_path):
-    (tmp_path / "ci").mkdir()
-    catalog = tmp_path / "ci/catalog.yaml"
-    original = Path("ci/catalog.yaml").read_text()
-    catalog.write_text(original)
+def test_transition_changes_only_state_and_since_lines(tmp_path, transition_catalog):
+    catalog = transition_catalog
+    original = catalog.read_text()
     check = load_catalog(catalog)[0]
     assert check.id == "CI-001"
     transition(tmp_path, check, "warn", "2026-12-14")
     removed, added = _changed_lines(original, catalog.read_text())
-    assert removed == ["    state: candidate\n", "    since: 2026-12-13\n"]
+    assert removed == ["    state: candidate\n", "    since: 2020-01-01\n"]
     assert added == ["    state: warn\n", "    since: 2026-12-14\n"]
 
 
-def test_transition_last_check_preserves_lanes_and_rejects_stale_or_invalid(tmp_path):
-    (tmp_path / "ci").mkdir()
-    catalog = tmp_path / "ci/catalog.yaml"
-    original = Path("ci/catalog.yaml").read_text()
-    catalog.write_text(original)
+def test_transition_last_check_preserves_lanes_and_rejects_stale_or_invalid(tmp_path, transition_catalog):
+    catalog = transition_catalog
+    original = catalog.read_text()
     last_check = load_catalog(catalog)[-1]
     assert last_check.id == "CI-004"
 
@@ -91,7 +94,7 @@ def test_transition_last_check_preserves_lanes_and_rejects_stale_or_invalid(tmp_
 
     transition(tmp_path, last_check, "warn", "2026-12-14")
     removed, added = _changed_lines(original, catalog.read_text())
-    assert removed == ["    state: candidate\n", "    since: 2026-12-13\n"]
+    assert removed == ["    state: candidate\n", "    since: 2020-01-01\n"]
     assert added == ["    state: warn\n", "    since: 2026-12-14\n"]
 
 

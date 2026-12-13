@@ -12,8 +12,6 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
-import yaml
-
 if __package__:
     from .catalog import Check, Lane, load_catalog, load_lanes, path_matches
     from .rules_md import render
@@ -236,15 +234,58 @@ def render_pr(check, ev, new_state, replay=None):
     )
 
 
+def _replace_entry_fields(text: str, entry_id: str, updates: dict[str, str]) -> str:
+    lines = text.splitlines(keepends=True)
+    header = re.compile(
+        rf"^(?P<indent>[ ]*)-[ \t]+id:[ \t]*(?P<q>['\"]?){re.escape(entry_id)}(?P=q)[ \t]*(?:#.*)?\r?\n?$"
+    )
+    start = next((idx for idx, line in enumerate(lines) if header.match(line)), None)
+    if start is None:
+        raise ValueError(f"{entry_id}: entry not found in catalog")
+    indent = header.match(lines[start]).group("indent")
+    key_indent = f"{indent}  "
+    end = next(
+        (
+            idx
+            for idx in range(start + 1, len(lines))
+            if re.match(rf"^{re.escape(indent)}-[ \t]+", lines[idx])
+            or re.match(r"^[A-Za-z0-9_-]+:", lines[idx])
+        ),
+        len(lines),
+    )
+    seen = set()
+    field_re = re.compile(
+        rf"^({re.escape(key_indent)}({'|'.join(map(re.escape, updates))}):[ \t]*)([^#\r\n]*?)([ \t]*(?:#[^\r\n]*)?\r?\n?)$"
+    )
+    for idx in range(start + 1, end):
+        match = field_re.match(lines[idx])
+        if not match:
+            continue
+        key = match.group(2)
+        if key in seen:
+            raise ValueError(f"{entry_id}: duplicate {key} field")
+        seen.add(key)
+        lines[idx] = f"{match.group(1)}{updates[key]}{match.group(4)}"
+    if seen != set(updates):
+        missing = sorted(set(updates) - seen)
+        raise ValueError(f"{entry_id}: missing fields {missing}")
+    return "".join(lines)
+
+
 def transition(root, check, new_state, since):
     catalog = root / "ci/catalog.yaml"
-    data = yaml.safe_load(catalog.read_text())
-    entry = next(item for item in data["checks"] if item["id"] == check.id)
-    if entry["state"] != check.state or str(entry["since"]) != check.since:
+    current = next((item for item in load_catalog(catalog) if item.id == check.id), None)
+    if current is None or current.state != check.state or current.since != check.since:
         raise ValueError(f"{check.id}: catalog changed while preparing transition")
-    entry.update(state=new_state, since=since)
-    catalog.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
-    (root / "ci/RULES.md").write_text(render(load_catalog(catalog)))
+    original = catalog.read_text()
+    updated = _replace_entry_fields(original, check.id, {"state": new_state, "since": since})
+    catalog.write_text(updated)
+    try:
+        checks = load_catalog(catalog)
+    except Exception:
+        catalog.write_text(original)
+        raise
+    (root / "ci/RULES.md").write_text(render(checks))
 
 
 def command(*args, cwd=ROOT):

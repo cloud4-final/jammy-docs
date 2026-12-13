@@ -1,9 +1,10 @@
 from dataclasses import replace
+import difflib
 from pathlib import Path
 
 import pytest
 
-from ci.tools.catalog import Check, load_catalog
+from ci.tools.catalog import CatalogError, Check, load_catalog
 from ci.tools.ladder import Evidence, collect, decide, render_pr, transition
 from ci.tools.rules_md import render
 
@@ -50,6 +51,48 @@ def test_transition_regenerates_rules(tmp_path):
     assert updated[0].state == "warn"
     assert updated[0].since == "2026-12-14"
     assert (tmp_path / "ci/RULES.md").read_text() == render(updated)
+
+
+def _changed_lines(before: str, after: str) -> tuple[list[str], list[str]]:
+    diff = list(difflib.unified_diff(
+        before.splitlines(keepends=True), after.splitlines(keepends=True), n=0
+    ))
+    removed = [line[1:] for line in diff if line.startswith("-") and not line.startswith("---")]
+    added = [line[1:] for line in diff if line.startswith("+") and not line.startswith("+++")]
+    return removed, added
+
+
+def test_transition_changes_only_state_and_since_lines(tmp_path):
+    (tmp_path / "ci").mkdir()
+    catalog = tmp_path / "ci/catalog.yaml"
+    original = Path("ci/catalog.yaml").read_text()
+    catalog.write_text(original)
+    check = load_catalog(catalog)[0]
+    assert check.id == "CI-001"
+    transition(tmp_path, check, "warn", "2026-12-14")
+    removed, added = _changed_lines(original, catalog.read_text())
+    assert removed == ["    state: candidate\n", "    since: 2026-12-13\n"]
+    assert added == ["    state: warn\n", "    since: 2026-12-14\n"]
+
+
+def test_transition_last_check_preserves_lanes_and_rejects_stale_or_invalid(tmp_path):
+    (tmp_path / "ci").mkdir()
+    catalog = tmp_path / "ci/catalog.yaml"
+    original = Path("ci/catalog.yaml").read_text()
+    catalog.write_text(original)
+    last_check = load_catalog(catalog)[-1]
+    assert last_check.id == "CI-004"
+
+    with pytest.raises(ValueError, match="catalog changed"):
+        transition(tmp_path, replace(last_check, state="warn"), "block", "2026-12-14")
+    with pytest.raises(CatalogError):
+        transition(tmp_path, last_check, "invalid", "2026-12-14")
+    assert catalog.read_text() == original
+
+    transition(tmp_path, last_check, "warn", "2026-12-14")
+    removed, added = _changed_lines(original, catalog.read_text())
+    assert removed == ["    state: candidate\n", "    since: 2026-12-13\n"]
+    assert added == ["    state: warn\n", "    since: 2026-12-14\n"]
 
 
 def test_collect_filters_stale_runs_and_dedupes_member_comments(check):

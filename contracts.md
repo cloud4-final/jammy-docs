@@ -58,7 +58,7 @@
 - rule: 팀원 PC → 거점 호스트·VM 22, 거점 ↔ 거점 22(data VM 제외), 같은 거점 VM → 거점 호스트는 허용이다. AWS 입구 보안 그룹은 80, 443, UDP 41641만 열고 SSH(22)를 열면 안 된다(MUST NOT). 입구 접속은 SSM으로 한다.
 - scope: jammy-5th `infra/aws/*`, 방화벽·ACL | violation: 입구 보안 그룹에 22 inbound 추가 | status: active | source: Confluence 13467672
 ### C-PATH-006 · 새 포트
-- rule: 위에 없는 새 서비스 포트나 경로는 이 파일에 먼저 추가해야 한다(MUST). 방화벽과 ACL은 네트워크 담당(jiwon28)이 반영한다. 표에 없는 통신은 차단되고 기록된다. 관측 장애 설명 수신기 시험은 jammy-obs의 `127.0.0.1:18087`에서만 연다(MUST). 격리 발신기는 `POST /alerts`, 운영자는 승인된 SSH 터널로 `GET /incidents/*`와 `GET /ops/incidents/*`를 쓴다. `GET /public/status`는 사건 상세 없는 로컬 응답으로 확인한다. 이 용도로 외부 인바운드 포트나 ACL을 추가하지 않는다(MUST NOT).
+- rule: 위에 없는 새 서비스 포트나 경로는 이 파일에 먼저 추가해야 한다(MUST). 방화벽과 ACL은 네트워크 담당(jiwon28)이 반영한다. 표에 없는 통신은 차단되고 기록된다. 관측 장애 설명 수신기 시험은 jammy-obs의 IPv4 루프백(`localhost:18087`)에서만 연다(MUST). 격리 발신기는 `POST /alerts`, 운영자는 승인된 SSH 터널로 `GET /incidents/*`와 `GET /ops/incidents/*`를 쓴다. `GET /public/status`는 사건 상세 없는 로컬 응답으로 확인한다. 이 용도로 외부 인바운드 포트나 ACL을 추가하지 않는다(MUST NOT).
 - scope: 모든 repo | violation: 이 파일에 없는 포트 9000을 서비스 노출에 사용 | status: active | source: Confluence 13467672, cloud4-final/jammy-observability#79
 ### C-PATH-007 · 망 분리 후 남은 경로
 - rule: 확인·결정할 것: (1) 다른 거점 app → A 원본 5432 개방 여부, (2) Pod(CNI) 출발지 주소·SNAT, (3) collector → 호스트 Alloy OTLP 4318, (4) `br-data` 모니터링·백업·fencing 경로, (5) 관리 인스턴스(Argo CD) → cp VM 6443 개방 시점, (6) 거점 → 관측 노트북(`tag:obs`) 포트 축소.
